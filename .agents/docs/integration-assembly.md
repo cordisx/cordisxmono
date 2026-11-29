@@ -71,6 +71,8 @@ as a performance guarantee.
 
 ## Formal compatible sets
 
+- [Multi-runtime, 2026-11-29](history/multi-runtime-compatible-set-2026-11-29.md): merged Host, Protocol, and bundled plugin revisions with their validation scope.
+
 - [Context threshold continuation, 2026-11-18](history/context-threshold-compatible-set-2026-11-18.md): published beta.69/Channel 0.1.5, exact compaction-budget source set, local CLI update and preserved active-window boundary.
 
 - [Channel history and headless service, 2026-11-17](history/channel-history-headless-compatible-set-2026-11-17.md): released history and sender contracts, standalone service, and matching Channel catalog.
