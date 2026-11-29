@@ -22,3 +22,9 @@ The Host package pins the three dependency revisions listed above, and each sele
 ## Release
 
 The [release workflow](https://github.com/cordisx/cordisx/actions/runs/46270203122) completed successfully for the Host revision and verified clean installation from the official npm registry. The npm release and the source integration are separate from any individual deployment.
+
+## Subsequent beta.85 diagnostic release — 2026-11-30
+
+The beta.85 Host revision `c2054864f45beba516a9c4b6cd98fac45a430ea0` includes [PR 712](https://github.com/cordisx/cordisx/pull/712). When a ready service owner has exited, startup reports the stale record and instructs the operator to check child processes and explicitly stop the old service, without automatically signaling child processes or deleting the record. The Protocol, Channel, and CLI Proxy revisions remain unchanged from beta.84.
+
+Both the exact Host [main push workflow](https://github.com/cordisx/cordisx/actions/runs/46280541669) and [release workflow](https://github.com/cordisx/cordisx/actions/runs/46280617989) passed, including a clean registry installation. In addition, a read-only, non-running four-repository assembly checkpoint passed using a synthetic configuration and entry files extracted from the official beta.85 package; this checkpoint did not start a live service or desktop. Publication and source integration alone do not prove deployment.
