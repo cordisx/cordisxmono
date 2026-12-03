@@ -71,6 +71,8 @@ as a performance guarantee.
 
 ## Formal compatible sets
 
+- [Native send and client restart, 2026-12-04](history/native-send-compatible-set-2026-12-04.md) records the beta.98 npm release, its four source revisions and the scope of native verification.
+
 - [Multi-runtime, 2026-11-29](history/multi-runtime-compatible-set-2026-11-29.md): merged Host, Protocol, and bundled plugin revisions with their validation scope.
 
 - [Context threshold continuation, 2026-11-18](history/context-threshold-compatible-set-2026-11-18.md): published beta.69/Channel 0.1.5, exact compaction-budget source set, local CLI update and preserved active-window boundary.
