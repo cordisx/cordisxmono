@@ -71,6 +71,8 @@ as a performance guarantee.
 
 ## Formal compatible sets
 
+- [Browser annotation delivery, 2026-12-04](history/browser-annotations-compatible-set-2026-12-04.md) records the beta.99 npm release and the native queue, steer and mixed-input checks.
+
 - [Native send and client restart, 2026-12-04](history/native-send-compatible-set-2026-12-04.md) records the beta.98 npm release, its four source revisions and the scope of native verification.
 
 - [Multi-runtime, 2026-11-29](history/multi-runtime-compatible-set-2026-11-29.md): merged Host, Protocol, and bundled plugin revisions with their validation scope.
