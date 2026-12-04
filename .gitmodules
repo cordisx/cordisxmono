@@ -44,3 +44,6 @@
 [submodule "vendors/cordisx/plugin-economy"]
 	path = vendors/cordisx/plugin-economy
 	url = https://github.com/cordisx/plugin-economy.git
+[submodule "vendors/cordisx/plugin-conversations"]
+	path = vendors/cordisx/plugin-conversations
+	url = https://github.com/cordisx/plugin-conversations.git

@@ -42,6 +42,7 @@ their checkouts. An index snapshot reports no commit revision for Mono itself.
 | `cordisx/.github`                | public     | Organization maintainers          | Organization profile and shared community configuration                                                                       | format-only     |
 | `cordisx/plugin-codex-ascension` | public     | Ascension plugin maintainers      | Reasoning-intensity presentation plugin and OpenAI Imperium petition site                                                     | next            |
 | `cordisx/plugin-chatroom`        | public     | Chatroom plugin maintainers       | Chatroom pages, room interactions, and plugin-owned avatar assets                                                             | typescript      |
+| `cordisx/plugin-conversations`   | public     | Conversations plugin maintainers  | Multi-runtime chat pages, composer, origin labels and plugin-owned conversation state                                         | typescript      |
 | `cordisx/plugin-channel`         | public     | Channel plugin maintainers        | Channel management pages, adapter service entry, plugin-owned assets, styles, and product behavior                            | typescript      |
 | `cordisx/plugin-cli-proxy-api`   | public     | CLI Proxy plugin maintainers      | CLI Proxy provider pages, provider declaration, plugin-owned styles, and product behavior                                     | typescript      |
 | `cordisx/plugin-agent-trace`     | public     | Agent Trace plugin maintainers    | Read-only Agent Trace plugin                                                                                                  | typescript      |
@@ -103,3 +104,5 @@ assignment; its trigger is in the [workspace rules](../rules/README.md).
 See the [pet admission checkpoint](history/repository-admission-pet-2026-09-08.md) for its registration history and the [pet compatible set](history/pet-compatible-set-2026-09-08.md) for the subsequent source integration. The [Channel and CLI Proxy admission](history/repository-admission-2026-09-07.md) records their initial scaffolds; the [standalone plugin compatible set](history/standalone-plugin-compatible-set-2026-09-08.md) records the completed owner migration and source integration.
 
 See the [plugin icon source integration and Game Room/Economy admission](history/plugin-icons-source-integration-2026-09-19.md) for the selected asset revisions, repository reconciliation, dependency gaps and publication evidence.
+
+The [Conversations admission and release](history/conversations-release-2026-12-04.md) records the verified plugin and its provider revisions.
