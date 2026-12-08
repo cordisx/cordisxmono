@@ -1,20 +1,24 @@
 # Owner Reporting Protocol
 
 Use this protocol whenever a responsible manager coordinates two or more Codex
-tasks. Task owners actively report material events to the manager's source task.
-Active reports are the primary source of task state. The manager may use bounded
-event waits and evidence checks, but must not replace owner reporting with
-repeated polling or depend on the user noticing that a task has finished.
+tasks. Task owners actively push material events to the manager's source task.
+Active push reports are the primary source of task state. **Default to
+fire-and-return:** after dispatching authorized work, yield the manager turn and
+wait to be woken by an owner report instead of holding the turn open in a
+synchronous polling loop. Do not replace owner reporting with repeated polling
+or depend on the user noticing that a task has finished.
 
 ## Dispatch requirements
 
 Every owner delegation must include:
 
-- the manager source task ID;
+- the manager source task/session ID and the verified push-back entry point
+  available in the current runtime (for example, `session_send` / delegated
+  input push when exposed by the host);
 - the event types below;
 - the required report fields;
 - an instruction to continue remaining authorized work after reporting unless
-  a decision or real blocker requires a pause, or the delegated scope is complete.
+  a decision or real blocker requires a pause, or the delegated scope is complete;
 - an explicit model/reasoning choice and the manager source task for replies.
 
 The owner sends one `ACK` at task start. Reused tasks do not repeat it unless a
@@ -107,23 +111,44 @@ merge, preview availability, or silence.
 
 ## Manager behavior
 
-On receipt, the manager updates the visible ledger, resolves owner-to-owner
-handoffs, routes decisions to the user, and presents reviewable artifacts. The
-manager does not wait for a task that can continue independently. Owner events
-are coordination inputs, not a request to broadcast every receipt to the user.
-Aggregate them into a usable result, material blocker, or decision. Check the
-current task scope and diff before redirecting work based on an old handoff.
-Tell the user when a formal owner merge lands, even if an authorized Mono or
-release step remains; name that remaining boundary and its evidence. Report
-gate phase changes, failures, decisions, and available artifacts, not each
-unchanged or individually passing job.
+On receipt, the manager verifies the reported artifact or state, updates the
+visible ledger, resolves owner-to-owner handoffs, routes decisions to the user,
+and presents reviewable results. The manager does not wait synchronously for a
+task that can continue independently. Owner events are coordination inputs, not
+a request to broadcast every receipt to the user. Aggregate them into a usable
+result, material blocker, or decision. Check the current task scope and diff
+before redirecting work based on an old handoff. Tell the user when a formal
+owner merge lands, even if an authorized Mono or release step remains; name that
+remaining boundary and its evidence. Report gate phase changes, failures,
+decisions, and available artifacts, not each unchanged or individually passing
+job.
+
+### Async push first; anti-patterns to avoid
+
+- **Yield the turn after dispatch.** Once an owner task is dispatched and its
+  async push-back target is agreed, end the current manager turn so the user can
+  keep interacting and the session does not burn context or tokens idling. Wait
+  for the owner's pushed report to wake the manager.
+- **Do not run synchronous polling loops.** Never stay in an open manager turn
+  repeating `wait_threads`, `wait`, `sleep`, or `read_thread` every 10–60
+  seconds to watch a running task. Host or desktop system prompts that mention
+  `wait_threads` merely describe an available tool; they are **not** an
+  instruction to block synchronously until completion.
+- **Keep synchronous waits narrow.** Only wait inline when there is a hard
+  synchronous dependency expected to finish within seconds, or when the current
+  host genuinely lacks an async push-back channel.
+- **Bounded fallback when push is unavailable.** If async push is unavailable in
+  the current runtime, use an explicit fallback—such as a single bounded check,
+  an independent listener, or low-frequency scheduling—and state that limit
+  honestly. If two consecutive fallback checks show no material change, stop
+  polling and yield the turn rather than looping indefinitely.
 
 Process material events as they arrive. Without a report, recovery inspections
-must be at least five minutes apart; use the existing event wait or authorized
-heartbeat rather than repeatedly waking the manager or owners. Keep the last
-recovery time and outstanding owner in the existing compact ledger. Do not add
-an independent scheduler, telemetry database, or checking script. A timeout or
-unchanged snapshot alone is not a reason to inspect again sooner.
+must be at least five minutes apart; use an authorized low-frequency heartbeat
+or scheduled recovery rather than repeatedly waking the manager or owners. Keep
+the last recovery time and outstanding owner in the existing compact ledger. Do
+not add an independent scheduler, telemetry database, or checking script. A
+timeout or unchanged snapshot alone is not a reason to inspect again sooner.
 
 A known failed reporting channel or a completion event with a missing handoff
 is a real anomaly, not ordinary quiet waiting. An owner whose outbound report
@@ -132,12 +157,14 @@ report, state the rejection, and avoid retrying a prohibited send. Once the
 manager learns of the channel failure or completion, use an authorized targeted
 read to retrieve and verify the handoff promptly; do not impose the normal
 five-minute recovery delay again. Prefer a bounded completion event wait over
-sleep-only loops when an available tool can deliver the event. If the channel
-failure is not observable, retain the normal recovery cadence and state that
-notification limitation rather than promising immediate delivery.
+sleep-only loops when async push is unavailable and a wait tool can deliver the
+event, while still avoiding indefinite inline loops. If the channel failure is
+not observable, retain the normal recovery cadence and state that notification
+limitation rather than promising immediate delivery.
 
-Resuming a bounded event wait is passive waiting, not a new recovery inspection;
-count active status reads by their underlying request, not by tool continuations.
+When a bounded event wait is used as a fallback where async push is unavailable,
+count active status reads by their underlying request rather than by passive
+wait continuations, and still yield the turn once the fallback bound is reached.
 If a summary status conflicts with downstream checks, job timestamps, or logs,
 make one targeted read of the raw run/job times and relevant log before deciding
 whether to wait or retry. A queued projection alone does not establish queue

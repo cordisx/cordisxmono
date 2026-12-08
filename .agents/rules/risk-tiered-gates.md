@@ -26,7 +26,11 @@ review, rather than being misreported as branch-protection enforcement.
    lint, compile affected workspaces or the smallest real dependency closure,
    and run tests related by the repository's standard test runner. A user-led
    pure-style window may keep the visible preview active and run this combined
-   gate once when the window closes.
+   gate once when the window closes. When the user explicitly asks to try a fix
+   early on an isolated preview or local candidate—even for interaction,
+   permission, or Host changes—deliver once the affected code compiles, focused
+   tests pass, and the target preview is updated, while labeling full E2E or
+   live-App verification as deferred until PR merge or release.
 2. **Pull-request affected gate.** Derive scope from the base/head diff. Use the
    repository's workspace graph, test runner dependency analysis, and a small,
    reviewed mapping for global or safety-sensitive paths. Public contract
@@ -78,6 +82,12 @@ native integration needs its actual App boundary. Do not make unrelated browser
 or native setup a prerequisite for service/plugin development. Describe the
 reason in the test or PR, not an additional approval form. Review slow fixtures
 for duplicate setup and overlapping coverage before adding more heavy tests.
+
+Do not make foreground window visibility, raw screen coordinates, or an unlocked
+user desktop a default verification prerequisite. Prefer protocol-level tests,
+headless browser checks, or direct CDP/DOM element interactions that run
+reliably in the background; reserve foreground GUI clicks for regressions that
+specifically depend on OS window focus, native menus, or compositor behavior.
 
 CI may partition modules and execution environments on independent runners,
 reusing prepared artifacts for the same source and environment. Preserve the

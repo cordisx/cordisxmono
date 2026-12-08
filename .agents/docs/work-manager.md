@@ -76,8 +76,21 @@ that can safely complete the work. The current ordinary example is
 `gpt-5.6-sol / medium`; a simple inventory or mechanical scan may use a lighter
 choice, while permission, persistent-data, lifecycle, or native diagnosis may
 justify `high`. Do not make a temporary model preference a permanent exclusive
-rule, and never inherit or default to `ultra` without an explicit exceptional
-need.
+rule, and never inherit or default to `ultra` or `max` without an explicit
+exceptional need. This applies to the manager session itself as well: routine
+routing, status checks, and ledger summaries should not stay pinned to `max`
+reasoning effort, and long-lived manager sessions should roll over cleanly with
+a compact handoff at milestone boundaries instead of accumulating dozens of
+compactions.
+
+Keep delegation shallow (at most three active layers: manager → owner task →
+bounded leaf executor or subagent). Leaf executors must not delegate further;
+do not stack four or more layers (for example, a second-tier manager spawning
+subagents that in turn wrap headless CLI agents) or add extra management hops
+that only relay messages. Multi-hop relaying multiplies latency, obscures tool
+failures, and turns routine fixes into cross-layer negotiation. When an
+execution tool or model fails, switch or recover at the owning layer instead of
+adding another hop.
 
 Reuse an existing task when the owner, deliverable, repository/worktree, and
 acceptance type are unchanged and the next turn is an incremental fix or
@@ -97,6 +110,13 @@ parallel. Do not split one long activity into duplicate reviewers, send the same
 instruction to multiple owners, or allow nested delegation to expand scope.
 Honor a user or repository prohibition on subagents without exception.
 
+Give the owner a complete packet once (goal, hard boundaries, acceptance, and
+push-back target) and let it work. Do not micromanage a healthy running owner by
+polling its intermediate diff every few minutes, sending piecemeal follow-up
+patches, or injecting speculative edge-case reviews before the owner produces a
+candidate. Intervene only on an owner report, a verified off-track change, or
+the two-turn correction trigger below.
+
 If two consecutive continuations or recovery turns produce no reviewable diff,
 reproduction, PR, or single evidence-backed blocker, do not send the same prompt
 again. Re-scope the owner boundary, narrow the validation, create a compact new
@@ -115,13 +135,16 @@ normal elapsed time and live evidence.
 
 ### Waiting and stuck detection
 
-Use the [owner reporting protocol](../rules/owner-reporting.md#manager-behavior)
-for event handling and missed-report recovery. Owners report completion,
-failures, and decisions immediately. The manager waits quietly between events;
-it does not repeatedly wake owners, scan full task histories, or turn unchanged
-polls into status messages. Recovery without a report runs no more often than
-once every five minutes; a material event, real anomaly, or user status request
-can be handled immediately under that protocol.
+Use the push-first, fire-and-return rules in the
+[owner reporting protocol](../rules/owner-reporting.md#manager-behavior) for
+event handling and missed-report recovery. Dispatch work, yield the manager
+turn, and wait for the owner's pushed report rather than looping on
+`wait_threads`, `wait`, `sleep`, or `read_thread`. Owners report completion,
+failures, and decisions immediately. The manager stays idle between events; it
+does not repeatedly wake owners, scan full task histories, or turn timeouts or
+unchanged polls into status messages. Recovery without a report runs no more
+often than once every five minutes; a material event, real anomaly, or user
+status request can be handled immediately under that protocol.
 
 Before calling CI stuck, inspect the job's actual start/completion timestamps,
 the normal duration range, and available live or final logs. A transient API
@@ -396,6 +419,22 @@ dedicated integration worktree using formal merge SHAs. Do not stop another
 task's service without authorization. Clean superseded temporary processes,
 ports, and isolated configuration after acceptance unless the user asks to keep
 them running.
+
+### Scoped freezes and isolated preview autonomy
+
+When a freeze or no-delete/no-overwrite pause is needed to protect user data or
+preserve forensic evidence, bind it to an **exact target scope** (specific
+production paths, evidence directories, or branches) and state its lift
+condition. Do not apply a blanket ban across normal toolchain housekeeping in
+isolated worktrees or fresh temporary roots—such as test `mkdtemp` teardowns,
+clean rebuilds of a new `dist` directory, package-manager caches (`_cacache`),
+or log rotation inside an isolated preview profile.
+
+An explicitly authorized isolated preview (separate port and separate
+`CORDISX_HOME`/`CODEX_HOME` or profile) may be updated, restarted, and have its
+own preview runtime state replaced directly without asking for per-restart
+approval. Keep production instances, live user sessions, and non-target profiles
+untouched.
 
 ## Live user feedback
 
