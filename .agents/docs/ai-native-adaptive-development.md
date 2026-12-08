@@ -56,12 +56,12 @@ development input, never release provenance.
 
 ## Match proof to the next decision
 
-| Next decision                       | Sufficient evidence                                                                                                                            |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Continue development                | Changed files and real dependency closure compile; focused reproduction/tests give actionable feedback                                         |
-| Ask the user to experience it       | The smallest honest vertical slice is visible on a correctly identified preview; unavailable or fixture-backed behavior is labeled             |
-| Merge a pull request                | Independent review when required, the actual required checks and applicable owner gate; formal provider pins for dependent changes             |
-| Publish, release, or integrate Mono | Canonical owner revisions, applicable full/integration gates, required real-runtime proof, and user acceptance when the assignment requires it |
+| Next decision                       | Sufficient evidence                                                                                                                                                                                                                                                  |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Continue development                | Changed files and real dependency closure compile; focused reproduction/tests give actionable feedback                                                                                                                                                               |
+| Ask the user to experience it       | The smallest honest vertical slice is visible on a correctly identified preview (or, when the user explicitly requests early local try-out, compiled with focused tests and deferred full checks clearly labeled); unavailable or fixture-backed behavior is labeled |
+| Merge a pull request                | Independent review when required, the actual required checks and applicable owner gate; formal provider pins for dependent changes                                                                                                                                   |
+| Publish, release, or integrate Mono | Canonical owner revisions, applicable full/integration gates, required real-runtime proof, and user acceptance when the assignment requires it                                                                                                                       |
 
 Build the smallest experienceable vertical slice before broad hardening when
 the hard boundaries permit it. For UI and presentation work, prefer the same or
@@ -96,10 +96,32 @@ blocker instead of forwarding every acknowledgement.
 An explicitly authorized, independent plugin debug instance may be restarted,
 hot-updated or switched to a fix without repeatedly asking about temporary
 drafts. Preserve its persistent data and non-target instances; an explicit
-freeze still applies. Keep the durable launch entry on the working repair
-combination so the user is not sent back to an obsolete candidate. Use the owner
-runbooks for [native launch and recovery](https://github.com/cordisx/cordisx/blob/main/.agents/docs/native-debugging-runbook.md)
+freeze still applies only to its named scope. Keep the durable launch entry on
+the working repair combination so the user is not sent back to an obsolete
+candidate. Use the owner runbooks for
+[native launch and recovery](https://github.com/cordisx/cordisx/blob/main/.agents/docs/native-debugging-runbook.md)
 and [Room history, identity and CLI diagnosis](https://github.com/cordisx/plugin-chatroom/blob/main/.agents/docs/runtime-debugging.md).
+
+### Avoid self-inflicted friction
+
+- **Do not over-block normal user actions on uncertain metadata.** Hard-failing
+  on missing capability declarations, transient background refreshes, or
+  unconfirmed secondary state turns safety guards into user-facing regressions.
+  Reserve hard pre-dispatch blocks for verified security, destructive, or
+  data-corruption risks; otherwise warn, degrade gracefully, or converge
+  internally.
+- **Keep freezes narrow and toolchain-safe.** Protect production data and named
+  forensic artifacts without banning routine temporary cleanups (`mkdtemp` test
+  teardowns, fresh build `dist` rebuilds, package-manager caches, or isolated
+  preview restarts). See
+  [scoped freezes](work-manager.md#scoped-freezes-and-isolated-preview-autonomy).
+- **Do not expand the active critical path with speculative audits.** Record
+  incidental risks or unconfirmed theoretical races as separate follow-up items
+  rather than halting an in-flight user fix to prove every unrelated edge case.
+- **Let owners work asynchronously.** Once a bounded packet and push-back target
+  are sent, yield the manager turn and wait for the pushed report instead of
+  polling or micro-steering mid-flight (see
+  [owner-reporting.md](../rules/owner-reporting.md)).
 
 ## Keep development feedback attached to the running source
 
