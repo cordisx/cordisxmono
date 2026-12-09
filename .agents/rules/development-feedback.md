@@ -45,6 +45,30 @@ authorize Host-core changes, changes to another task, or external delivery.
 
 ## Feedback requirements
 
+### Keep the requested runtime on the critical path
+
+Resolve the preview target from the latest user request and the active feedback
+surface before dispatch. During native Host feedback, a request to start the
+development service keeps that native target unless the user changes it. Do not
+substitute a Web Playground, fixture, or plugin gallery for real account,
+Provider, model-selector, or composer behavior. Put the target, data mode and
+known source/configuration identity in the existing owner handoff; do not create
+another approval process or require the user to repeat an established choice.
+
+Reuse the current owner's launch receipt and healthy source-linked instance.
+Read only missing or changed inputs and prepare only invalidated prerequisites.
+An unavailable thread transcript calls for one compact owner status/evidence
+report, not repeated broad inspections or competing startup attempts. Prefer
+material owner events and bounded verification over a busy polling loop.
+
+Before returning the result, verify the interaction the user wants to try, not
+only a listening port, runtime-ready marker or visible control. Report handoff
+time separately from actual process startup time. The Host
+[native startup fast path](https://github.com/cordisx/cordisx/blob/main/.agents/docs/native-debugging-runbook.md#fast-path-to-a-user-testable-native-host)
+owns environment, cache, HMR and fallback details.
+
+### Update and verify the active source
+
 1. Before editing, identify the active preview, resolved source and
    config. If the edited and watched checkouts differ, record the synchronization
    destination in the task handoff and verify the change reaches it.
