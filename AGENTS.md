@@ -9,6 +9,10 @@ Read `.agents/rules/cordisx-user-validation.md` before launching CordisX
 test instances or validating model services in the user's environment.
 Read `.agents/rules/css.md` before changing CSS, SCSS, Sass, Less,
 stylesheet-generating code, or a style-bearing DOM contract.
+Read `.agents/rules/shikitor-editor.md` before changing `MarkdownEditor` or
+building editor/composer input capabilities.
+Read `.agents/rules/cordisx-ui-principles.md` before changing CordisX Web
+Manager UI, plugin UI, or Channel agent-tool read policies.
 When the user explicitly delegates ongoing coordination across multiple Codex
 tasks to a responsible manager, read `.agents/docs/work-manager.md` completely
 and activate that mode. Inspection or one-time summarization alone does not

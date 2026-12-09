@@ -27,6 +27,8 @@
 | Add, reorganize, or update documentation                            | [Documentation ownership and layers](documentation.md)                                  |
 | Format, lint, or expand a file                                      | [Formatting and file size](file-size.md), [splitting guide](../docs/splitting-files.md) |
 | Change CSS, SCSS, Sass, Less, or style-bearing DOM                  | [CSS ownership and maintenance](css.md)                                                 |
+| Change `MarkdownEditor` or composer/editor input behavior           | [Shikitor-first editor rule](shikitor-editor.md)                                        |
+| Change CordisX Web/plugin UI or Channel read-tool policies          | [CordisX UI & product design guardrails](cordisx-ui-principles.md)                      |
 | Change a public contract                                            | [Protocol synchronization](protocol-sync.md), then owner rules                          |
 | Change dependencies or Mono gitlinks                                | [Cross-repository changes](cross-repo-changes.md)                                       |
 | Coordinate an authorized release                                    | [Release coordination](release-coordination.md)                                         |
