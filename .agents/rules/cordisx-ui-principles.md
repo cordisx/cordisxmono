@@ -8,10 +8,14 @@ agent-tool policies.
 - **Reuse Host UI Primitives**: Always use CordisX Host UI components, popovers,
   dialogs, and icons (`cordisx/ui`). If a shared primitive is missing, add it to
   the Host component library rather than hand-rolling one-off copies in plugins.
-- **No Jittery Routine Inline Notices**: Never insert non-essential status or
-  coaching banners into the chat flow or composer (e.g. draft-restored hints,
-  routine background-read notices). Surface inline alerts only for actionable
-  errors, disconnects, or required approvals.
+- **Zero Inline Error / Status Banners (Floating Notifications Only)**: Never
+  insert error boxes, draft-conflict alerts, creation-check panels, or routine
+  status banners inline inside the sidebar, chat header, composer, or message
+  stream (inline insertion causes jarring layout jitter and visual clutter).
+  Only surface errors that truly require user awareness or action, and always
+  present them through a non-layout-shifting floating toast/notification
+  overlay. Never show redundant coaching or status strips (e.g. "restored
+  draft", "copied", or unsolicited "next send applies settings" bars).
 - **Avoid Redundant Counts Beside Labels**: Do not render numeric item counts to
   the right of navigation, sidebar group, or picker tab labels unless the user
   explicitly requests a counter.
