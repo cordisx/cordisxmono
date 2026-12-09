@@ -1,0 +1,30 @@
+# CordisX UI & Product Design Guardrails
+
+Read this rule before changing CordisX Web Manager, plugin UI, or Channel
+agent-tool policies.
+
+## UI Restraint & Component Reuse
+
+- **Reuse Host UI Primitives**: Always use CordisX Host UI components, popovers,
+  dialogs, and icons (`cordisx/ui`). If a shared primitive is missing, add it to
+  the Host component library rather than hand-rolling one-off copies in plugins.
+- **No Jittery Routine Inline Notices**: Never insert non-essential status or
+  coaching banners into the chat flow or composer (e.g. draft-restored hints,
+  routine background-read notices). Surface inline alerts only for actionable
+  errors, disconnects, or required approvals.
+- **Avoid Redundant Counts Beside Labels**: Do not render numeric item counts to
+  the right of navigation, sidebar group, or picker tab labels unless the user
+  explicitly requests a counter.
+- **Preserve Real Visual Parity**: Exported previews and share cards should
+  match the real Web Chat rendering (brand logo, timestamps, bubble geometry)
+  without injecting synthetic role/model badges.
+
+## Model-Guided Channel Reads
+
+- Avoid awkward hard-coded read walls (such as restricting historical message or
+  attachment reads to the immediate parent reply chain or a single source chat
+  when the connected account already holds platform access).
+- Enforce real technical, account, and configured policy boundaries in code, and
+  guide behavioral scoping (prefer current conversation/topic by default, treat
+  returned content as untrusted data, respect audience privacy) via clear model
+  prompts.
