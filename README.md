@@ -12,5 +12,8 @@ revisions; each repository owns its product code and documentation.
 - [Keep files within the size limits](.agents/rules/file-size.md) and
   [split by responsibility](.agents/docs/splitting-files.md).
 - [Consume and verify shared quality configuration](.agents/docs/quality-tooling.md).
+- [Read the Decentralized P2P Unified Desired-State Mesh RFC](.agents/docs/architecture/mesh-desired-state-rfc.md)
+  and [Phased Delivery Roadmap](.agents/docs/architecture/mesh-desired-state-roadmap.md)
+  (proposed).
 
 Agents start with [AGENTS.md](AGENTS.md).
