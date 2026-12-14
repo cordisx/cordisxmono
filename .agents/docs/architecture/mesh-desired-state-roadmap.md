@@ -2,7 +2,7 @@
 
 > **Status**: Proposed Implementation Spec (Design Agreed — Pre-Implementation)
 > **Date**: 2026-12-13
-> **Parent RFC**: [CordisX Decentralized Peer-to-Peer Unified Desired-State Mesh RFC](mesh-desired-state-rfc.md)
+> **Parent RFC**: [CordisX Decentralized Peer-to-Peer Unified Desired-State Mesh RFC](mesh-desired-state-rfc.md) · [Trust Zones & Directed Isolation Model](mesh-isolation-zones.md)
 >
 > _Maturity note (per [documentation rules](../../rules/documentation.md)):_ This document defines the phased delivery plan, package ownership, concrete file layout, and Phase 1 acceptance criteria so implementation can begin immediately after RFC sign-off.
 
@@ -30,6 +30,19 @@
   - Cross-node `listModels`, `listSessions`, `readSession`, `createSession`, `sendTurn`, `steerTurn`, `interruptTurn`, and live SSE/Agent Trace proxying.
   - `plugin-conversations` node badges, node/group filter, cross-node composer target picker, and dimmed offline degradation.
   - Coexistence with `ssh-workspaces.v1.json` (zero breaking changes).
+
+### Phase 1.5: Multi-Zone Isolation, Directed Link Policies & Delegated Subtree Routing
+
+**Goal**: Allow a single CordisX host to belong to multiple isolated trust zones simultaneously with asymmetric control edges, fail-closed scoped context export, topology visibility walls, and single-zone delegated subtree forwarding.
+
+- **Per-Zone Storage & Gossip Isolation**:
+  - Partition `<CORDISX_HOME>/mesh/zones/<zoneId>/` (`peers.json`, `desired-state.db.json`, `reconciler-state.json`) per `MeshZoneId` while sharing machine-local `identity.key`.
+  - Enforce `canMeshEdgeRelayMembership` on every heartbeat/membership gossip fan-out so cross-zone forwarding and `relayMembership: false` edges never leak peer descriptors or revocations.
+- **Directed Edge Control & Scoped Export**:
+  - Bind `MeshPeerLinkPolicy` (`zoneId`, `controlDirection`, `exportScopes`, `relayMembership`, optional `exportCategories` and `maxDelegatedHops`) at invite/join time and in `peers.json`.
+  - Enforce `canMeshEdgeControl` and `canMeshEdgeExportScope` on all `/mesh/v1/tasks/*`, `/mesh/v1/sync/*`, and `/mesh/v1/model-proxy/*` routes (fail-closed `403` / zero-visibility for unexported or foreign-zone resources).
+- **Single-Zone Delegated Subtree Forwarding**:
+  - Support `delegatedRoute: MeshDelegatedRouteHop[]` on task/control RPCs within a single `zoneId`, verifying the origin `MeshPrincipalAssertion` plus every hop signature via `validateMeshDelegatedRoute`.
 
 ### Phase 2: Signed Layered Desired-State Sync & Zero-Secret Model Proxy
 
@@ -77,7 +90,7 @@ Per [organization context](../organization-context.md#repository-ownership), eve
 | `cordisx/cordisx`              | `packages/cli/src/providers/mesh-peer-provider.ts`                              | `MeshPeerProviderConnection` implementing `ProviderConnection`, integrated into `ProviderFleet` (`packages/cli/src/providers/fleet.ts`).                                                                                                                                 |
 | `cordisx/cordisx`              | `packages/cli/src/cli/mesh-command.ts` & `manager-auth-principal.ts`            | `cordisx mesh *` CLI subcommands, `cordisx task --node` routing, `MeshPrincipalAssertion`, and guest fail-closed blocking for `/api/mesh/*`.                                                                                                                             |
 | `cordisx/plugin-conversations` | `src/runtime-targets.ts`, `src/chat-header.tsx`, `src/overview-create-pane.tsx` | Node badge display, node/group filtering, cross-node new-session target picker, and dimmed offline-peer state rendering.                                                                                                                                                 |
-| `cordisx/cordisxmono`          | `.agents/docs/architecture/mesh-desired-state-*.md`                             | Cross-repository RFC, roadmap, and compatible-set revision pins once owner PRs land.                                                                                                                                                                                     |
+| `cordisx/cordisxmono`          | `.agents/docs/architecture/mesh-*.md`                                           | Cross-repository RFC, trust-zones isolation spec, roadmap, and compatible-set revision pins once owner PRs land.                                                                                                                                                         |
 
 ### Local Storage Layout (`<CORDISX_HOME>/mesh/`)
 
@@ -89,11 +102,16 @@ All Mesh state is isolated under `<CORDISX_HOME>/mesh/` with strict permissions 
 ├── accounts.json                   # Existing ManagerAccountStore
 └── mesh/
     ├── identity.key                # 0600 Ed25519 private key (local-only, NEVER synced)
-    ├── node.json                   # Local nodeId, displayName, groups, meshId
-    ├── peers.json                  # Trusted peer table + revocation tombstones
+    ├── node.json                   # Local nodeId, displayName, groups, meshId, joined zoneIds[]
     ├── local-overrides.json        # Layer 4 local-only config (ports, paths, sockets)
-    ├── desired-state.db.json       # Phase 2+: Scoped LWW-Map + patch log + versionVector
-    └── reconciler-state.json       # Phase 3+: active/rollback slots, quarantine ledger
+    ├── peers.json                  # Legacy single-zone peer table (Phase 1 compatibility)
+    ├── desired-state.db.json       # Legacy single-zone LWW-Map (Phase 2 compatibility)
+    ├── reconciler-state.json       # Legacy single-zone reconciler state (Phase 3 compatibility)
+    └── zones/
+        └── <zoneId>/               # Phase 1.5+: Isolated per-zone state (e.g. zone:work, zone:personal)
+            ├── peers.json          # Zone-scoped trusted peers + MeshPeerLinkPolicy + revocations
+            ├── desired-state.db.json # Zone-scoped LWW-Map + patch log + versionVector
+            └── reconciler-state.json # Zone-scoped active/rollback slots + quarantine ledger
 ```
 
 ---
@@ -137,11 +155,33 @@ Phase 1 is complete when **all** criteria below pass in automated CI tests and a
 4. **Graceful Offline Degradation**:
    - Killing `node-b` transitions `mesh:<nodeB>:*` to `unavailable` in `ProviderFleet` within 3 heartbeat intervals; `node-a`'s local sessions and `node-c`'s sessions remain fully operational, and `plugin-conversations` renders `node-b` sessions as dimmed/offline without UI errors.
 
+### Phase 1.5 / Phase 2 Multi-Zone 5-Node Topology Acceptance Criteria (`A / B / C / D / E`)
+
+Phase 1.5 / Phase 2 zone isolation is complete when a 5-node loopback integration harness (`A` Work Mac, `B` Work Team Lead, `C` Home Mac, `D` Work Worker 1, `E` Work Worker 2) passes **all** assertions below:
+
+1. **Topology & Zone Membership**:
+   - `A` joins `zone:work` (`mutual`, `relayMembership: true` with `B`; direct or delegated access to `D`, `E`) and simultaneously joins `zone:personal` (`manage-outbound`, `exportScopes: ['zone:personal']`, `relayMembership: false` to `C`).
+   - `B` joins `zone:work` only and manages `D` and `E` (`manage-outbound` -> `managed-inbound` with delegated subtree forwarding enabled).
+   - `C` joins `zone:personal` only (`managed-inbound`, `relayMembership: false` with `A`).
+2. **Authorized Control Paths**:
+   - `A` successfully lists, reads, creates, steers, interrupts, and reconciles desired state on `B`, `C`, `D`, and `E` (including delegated `A -> B -> D` and `A -> B -> E` with verified `MeshPrincipalAssertion` + `B`'s `MeshDelegatedRouteHop`).
+   - `B` successfully controls `D` and `E`, and has zero visibility into `C` or `zone:personal`.
+3. **Strict Zero-Visibility & Fail-Closed Isolation for `C`**:
+   - `C`'s `/api/mesh/status` and peer table contain **only `A`** (`B`, `D`, and `E` never appear in heartbeats, peer lists, or revocations received by `C`).
+   - `C` can observe **only** sessions, workspaces, configs, and plugins on `A` tagged exclusively for `zone:personal` and matched by `A -> C`'s `exportScopes`.
+   - `C` receives `403 FORBIDDEN` (or zero-visibility omission on list endpoints) when attempting to:
+     - enumerate, read, or dispatch tasks to `B`, `D`, or `E` (directly or via spoofed `delegatedRoute`);
+     - read or enumerate `A`'s `zone:work` sessions, workspaces, plugins, desired-state patches, or model proxies;
+     - mutate `A`'s sessions or desired state (`controlDirection: 'manage-outbound'` on `A` blocks `inbound.manage` from `C`).
+4. **Cross-Zone Tampering Resistance**:
+   - Any heartbeat, membership patch, desired-state patch, or delegated route containing a cross-zone hop (`zone:personal` -> `zone:work` or vice versa) or a `route-loop` is rejected fail-closed at the receiving peer.
+
 ### Test Matrix
 
-| Test Layer                          | Scope                                                                                                                                  | Target Location                                |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| Protocol schema & vector tests      | Validate `mesh.v1` JSON schemas & canonical Ed25519 signature vectors                                                                  | `cordisx-protocol/conformance/mesh-v1.test.ts` |
-| Unit tests                          | `MeshIdentityStore`, invite TTL/PoP, replay cache, `MeshPrincipalAssertion` RBAC matrix, `MeshPeerProviderConnection` offline fallback | `cordisx/packages/cli/src/mesh/*.test.ts`      |
-| 3-node loopback integration harness | Full pairing, no-SPOF failover, revocation propagation, cross-node create/read/steer/interrupt/SSE, guest-share isolation              | `cordisx/tests/mesh-phase1-cluster.test.ts`    |
-| Conversations UI tests              | Node badge rendering, node filter, cross-node composer selection, offline peer state                                                   | `plugin-conversations/src/*.test.tsx`          |
+| Test Layer                          | Scope                                                                                                                                  | Target Location                              |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Protocol schema & vector tests      | Validate `mesh.v1` JSON schemas, canonical Ed25519 signature vectors, and zone/edge/delegation helpers                                 | `cordisx-protocol/conformance/mesh.mjs`      |
+| Unit tests                          | `MeshIdentityStore`, invite TTL/PoP, replay cache, `MeshPrincipalAssertion` RBAC matrix, `MeshPeerProviderConnection` offline fallback | `cordisx/packages/cli/src/mesh/*.test.ts`    |
+| 3-node loopback integration harness | Full pairing, no-SPOF failover, revocation propagation, cross-node create/read/steer/interrupt/SSE, guest-share isolation              | `cordisx/tests/mesh-phase1-cluster.test.ts`  |
+| 5-node multi-zone isolation harness | `A / B / C / D / E` multi-zone topology, directed edges, `C` zero-visibility into `B, D, E` & `zone:work`, delegated `A -> B -> D, E`  | `cordisx/tests/mesh-zones-isolation.test.ts` |
+| Conversations UI tests              | Node badge rendering, node filter, cross-node composer selection, offline peer state                                                   | `plugin-conversations/src/*.test.tsx`        |

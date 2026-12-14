@@ -4,7 +4,7 @@
 > **Date**: 2026-12-13
 > **Target Protocol Contract**: `@cordisx/protocol/mesh/v1` (provisional; to be promoted to `cordisx/cordisx-protocol` when Phase 1 freezes)
 > **Scope**: Cross-repository architecture spanning `cordisx/cordisx`, `cordisx/cordisx-protocol`, and `cordisx/plugin-conversations`
-> **Companion Document**: [Phased Delivery Roadmap, Package Ownership, and Phase 1 Acceptance Plan](mesh-desired-state-roadmap.md)
+> **Companion Documents**: [Trust Zones & Directed Isolation Model](mesh-isolation-zones.md) · [Phased Delivery Roadmap, Package Ownership, and Phase 1 Acceptance Plan](mesh-desired-state-roadmap.md)
 >
 > _Maturity note (per [documentation rules](../../rules/documentation.md)):_ This RFC records the agreed cross-repository architecture and protocol design. It does **not** imply that Mesh capabilities are implemented, validated, merged, or released.
 
@@ -22,7 +22,7 @@ This RFC defines the **CordisX Unified Desired-State Mesh**: a symmetric, decent
 2. **Symmetric Protocol (`@cordisx/protocol/mesh/v1`)**: Every peer exposes and consumes the same HTTP/WebSocket Mesh contract over its existing Host server boundary.
 3. **Capability-Aware Convergence**: Desired state is declarative and cluster-wide, but each node projects and reconciles only what matches its `os`/`arch`/capabilities and group membership.
 4. **Strict Secret Fencing**: Local-only operational state never leaves a host; model credentials default to Zero-Secret Proxying (Tier A) and never cross untrusted boundaries.
-5. **Fail-Closed RBAC**: Mesh operations reuse and extend the provider-agnostic Host Account System (`ManagerPrincipal` and `AuthProviderRegistry`), enforcing role and guest-scope checks on both origin and target peers.
+5. **Fail-Closed RBAC & Zone Isolation**: Mesh operations reuse and extend the provider-agnostic Host Account System (`ManagerPrincipal` and `AuthProviderRegistry`), enforcing role, guest-scope, trust-zone, and directed-edge checks on both origin and target peers. Cross-zone gossip, context export, and delegated forwarding are prohibited by protocol.
 6. **Zero-Disruption Upgrades**: Version reconciliation respects active agent sessions, rolls out by canary groups, and maintains strict `active + 1` rollback hygiene with health-gated automatic rollback.
 
 ---
@@ -165,6 +165,18 @@ Peer B verifies: (1) `originNodeId` is an active non-revoked peer, (2) `originSi
 | Invite / revoke Mesh peers & manage Tier B keys        |        Yes        |    No    |    No    |             **No**             |
 
 Guest requests to `/api/mesh/*` are added to `GUEST_BLOCKED_API_EXACT` / `GUEST_BLOCKED_API_PREFIXES` in `manager-auth-principal.ts` (fail-closed).
+
+### 2.4 Trust Zones, Directed Isolation & Delegated Subtree Routing
+
+To support operators who manage heterogeneous trust contexts from a single machine — for example, a Work Mac (`A`) managing both Work nodes (`B`, `D`, `E`, where `B` also manages `D` and `E`) and a Personal Home Mac (`C`) without exposing `B`, `D`, `E`, or any Work sessions/configs/plugins/credentials to `C` — Mesh v1 adds a first-class **Trust Zones & Directed Isolation Model** (full specification in [mesh-isolation-zones.md](mesh-isolation-zones.md)):
+
+1. **Multi-Zone Node Membership (`MeshZoneId`)**: A single node retains one local Ed25519 identity (`identity.key`, `nodeId`) while joining multiple independent zones (`zone:work`, `zone:personal`, etc.). Each zone maintains isolated `peers.json`, isolated `desired-state.db.json`, and an isolated Gossip boundary under `<CORDISX_HOME>/mesh/zones/<zoneId>/`. Cross-zone Gossip forwarding is strictly prohibited by protocol.
+2. **Directed Peer Link Policy (`MeshPeerLinkPolicy`)**: Every peer edge is bound to a single `zoneId` and carries:
+   - `controlDirection`: `'mutual' | 'manage-outbound' | 'managed-inbound' | 'observe-only'` (e.g., `A -> C` is `manage-outbound`; `C -> A` is `managed-inbound`);
+   - `exportScopes`: explicit fail-closed allowlist of session/workspace/config/plugin scopes exported over that edge (only items tagged for `zoneId`, never items belonging to another zone);
+   - `relayMembership`: `boolean` (`false` enforces a strict topology visibility wall so `C` sees only `A` and never learns about other peers).
+3. **Delegated Subtree Routing (`MeshDelegatedRouteHop`)**: Within a single `zoneId`, an origin node (`A`) can manage leaf nodes (`D`, `E`) either directly or through a delegated manager (`B`) using hop-bounded, loop-free signed forwarding (`A -> B -> D, E`). Target nodes verify `A`'s original `MeshPrincipalAssertion` plus `B`'s signed hop attestation end-to-end; delegated routes can never cross zone boundaries.
+4. **Backward Compatibility**: All zone, link-policy, and delegated-route fields in `@cordisx/protocol/mesh/v1` are optional and additive so single-zone Phase 1 peers remain fully wire-compatible.
 
 ---
 
@@ -515,6 +527,7 @@ Existing paired SSH remote workspaces (`packages/cli/src/providers/ssh-workspace
 2. **Replay & Tampering**: All Mesh RPC requests and patches are Ed25519-signed with HLC timestamps and nonces; unsigned or stale (>60s) RPCs are rejected fail-closed.
 3. **Privilege Escalation via Member/Guest**: `MeshDesiredStatePatch` signatures are verified against the `admin` role on every receiving peer, not just the originating peer. A compromised `member` browser session cannot forge an `admin` patch.
 4. **Secret Exfiltration**: `local-only` paths and Tier C secrets are blocked by a schema-level allowlist before serialization; Tier A proxies validate `allowedNodeIds`/`allowedGroups` per request and never expose raw upstream tokens to callers.
+5. **Cross-Zone Leakage & Topology Inference**: Multi-zone nodes enforce strict per-zone storage, forbid cross-zone Gossip and delegated forwarding (`canMeshEdgeRelayMembership`, `validateMeshDelegatedRoute`), and filter all exported resources fail-closed via `canMeshEdgeExportScope` so isolated peers (e.g., `C` in `zone:personal`) have zero visibility into other zones (`zone:work`) or non-exported resources.
 
 ---
 
