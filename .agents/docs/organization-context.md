@@ -80,6 +80,10 @@ security limits, and implementation status:
   and [Protocol maintenance rules](../../vendors/cordisx/cordisx-protocol/.agents/rules/README.md).
 - [Documentation portal](../../vendors/cordisx/docs/README.md) and
   [public-site design system](../../vendors/cordisx/cordisx.github.io/.agents/docs/site-design-system.md).
+- [Decentralized P2P Unified Desired-State Mesh RFC](architecture/mesh-desired-state-rfc.md),
+  [Trust Zones & Directed Isolation Model](architecture/mesh-isolation-zones.md),
+  and [Phased Delivery Roadmap & Phase 1 Acceptance Plan](architecture/mesh-desired-state-roadmap.md)
+  (proposed cross-repository architecture, pre-implementation).
 
 These local links follow the checked-out revisions. A checked-out feature branch
 or dirty tree is not a formally integrated baseline. Do not infer current
